@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="pl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Obsession - Gra Psychologiczna</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Cinzel', 'serif'],
+                    },
+                    colors: {
+                        blood: {
+                            500: '#dc2626',
+                            600: '#b91c1c',
+                            700: '#991b1b',
+                            900: '#7f1d1d',
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'heartbeat': 'heartbeat 1.2s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        heartbeat: {
+                            '0%, 100%': { transform: 'scale(1)' },
+                            '14%': { transform: 'scale(1.03)' },
+                            '28%': { transform: 'scale(1)' },
+                            '42%': { transform: 'scale(1.03)' },
+                            '70%': { transform: 'scale(1)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tone.js for audio synthesis -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.4);
+            border-radius: 3px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: rgba(75, 85, 99, 0.6);
+        }
+        /* Smooth transitions */
+        body {
+            transition: background-color 0.3s ease, color 0.3s ease;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        .vignette-overlay {
+            pointer-events: none;
+            background: radial-gradient(circle, rgba(0,0,0,0) 50%, rgba(0,0,0,0.65) 100%);
+        }
+        .dark .vignette-overlay {
+            background: radial-gradient(circle, rgba(0,0,0,0) 40%, rgba(127,29,29,0.25) 90%, rgba(0,0,0,0.85) 100%);
+        }
+        .panic-vignette {
+            box-shadow: inset 0 0 80px rgba(220, 38, 38, 0.6);
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-900 dark:bg-zinc-950 dark:text-zinc-100 min-h-screen flex flex-col font-sans relative overflow-x-hidden">
+
+    <!-- Vignette Effect for Atmosphere -->
+    <div id="vignette" class="fixed inset-0 vignette-overlay z-0 transition-shadow duration-700"></div>
+
+    <!-- Top Navigation Bar -->
+    <header class="relative z-10 w-full max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
+        <div class="flex items-center space-x-2">
+            <i class="fa-solid fa-eye text-red-600 dark:text-red-500 text-xl animate-pulse-slow"></i>
+            <span class="font-serif font-bold text-xl tracking-widest uppercase">Obsession</span>
+        </div>
+
+        <div class="flex items-center space-x-2 sm:space-x-3">
+            <!-- Music Toggle -->
+            <button id="music-toggle" title="Włącz/Wyłącz muzykę w tle"
+                class="p-2.5 rounded-full bg-white/80 dark:bg-zinc-900/80 border border-gray-200 dark:border-zinc-800 shadow-sm hover:bg-gray-50 dark:hover:bg-zinc-800 transition flex items-center space-x-1.5 text-sm">
+                <i id="music-icon" class="fa-solid fa-volume-xmark text-gray-500 dark:text-zinc-400"></i>
+                <span class="hidden sm:inline text-xs font-medium">Muzyka</span>
+            </button>
+
+            <!-- SFX Toggle -->
+            <button id="sfx-toggle" title="Włącz/Wyłącz efekty dźwiękowe"
+                class="p-2.5 rounded-full bg-white/80 dark:bg-zinc-900/80 border border-gray-200 dark:border-zinc-800 shadow-sm hover:bg-gray-50 dark:hover:bg-zinc-800 transition flex items-center space-x-1.5 text-sm">
+                <i id="sfx-icon" class="fa-solid fa-bell text-red-600 dark:text-red-500"></i>
+                <span class="hidden sm:inline text-xs font-medium">SFX</span>
+            </button>
+
+            <!-- Dark Mode Toggle -->
+            <button id="theme-toggle" title="Przełącz tryb ciemny/jasny"
+                class="p-2.5 rounded-full bg-white/80 dark:bg-zinc-900/80 border border-gray-200 dark:border-zinc-800 shadow-sm hover:bg-gray-50 dark:hover:bg-zinc-800 transition text-sm">
+                <i id="theme-icon" class="fa-solid fa-sun text-amber-500 dark:text-indigo-400"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="relative z-10 flex-grow flex items-center justify-center p-4 w-full max-w-3xl mx-auto">
+
+        <!-- START SCREEN -->
+        <section id="start-screen" class="w-full bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md border border-gray-200 dark:border-zinc-800 rounded-3xl p-6 sm:p-10 shadow-2xl text-center space-y-6 transition-all">
+            <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-red-100 dark:bg-red-950/60 border border-red-200 dark:border-red-900/50 mb-2">
+                <i class="fa-solid fa-heart-crack text-4xl text-red-600 dark:text-red-500 animate-heartbeat"></i>
+            </div>
+            
+            <h1 class="font-serif text-3xl sm:text-5xl font-bold tracking-wider text-gray-900 dark:text-white">
+                OBSESSION
+            </h1>
+            
+            <p class="text-gray-600 dark:text-zinc-400 text-sm sm:text-base max-w-lg mx-auto leading-relaxed">
+                Pewnego wieczoru Twoja codzienność zamienia się w koszmar. Ktoś Cię obserwuje. Ktoś zna każdy Twój ruch, czyta Twoje wiadomości i nie cofnie się przed niczym, by Cię zdobyć. 
+                <br><br>
+                <span class="font-medium text-red-600 dark:text-red-400">Każda decyzja wpływa na Twój poziom paniki i szansę na przetrwanie.</span>
+            </p>
+
+            <div class="pt-4">
+                <button id="start-btn" class="w-full sm:w-auto px-10 py-4 rounded-2xl bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-white font-semibold tracking-wide shadow-lg shadow-red-600/30 hover:shadow-red-600/50 transform hover:-translate-y-0.5 active:translate-y-0 transition text-base sm:text-lg flex items-center justify-center mx-auto space-x-2">
+                    <i class="fa-solid fa-play"></i>
+                    <span>Rozpocznij Grę</span>
+                </button>
+            </div>
+            <p class="text-xs text-gray-400 dark:text-zinc-500">
+                Zalecane słuchawki dla pełnego doświadczenia dźwiękowego.
+            </p>
+        </section>
+
+        <!-- GAME SCREEN -->
+        <section id="game-screen" class="hidden w-full bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md border border-gray-200 dark:border-zinc-800 rounded-3xl p-5 sm:p-8 shadow-2xl space-y-6 transition-all">
+            
+            <!-- Status HUD -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 pb-4 border-b border-gray-200 dark:border-zinc-800">
+                <!-- Panic Meter -->
+                <div class="col-span-2 sm:col-span-1 space-y-1.5">
+                    <div class="flex justify-between items-center text-xs font-semibold uppercase tracking-wider">
+                        <span class="text-gray-500 dark:text-zinc-400"><i class="fa-solid fa-heart-pulse text-red-500 mr-1"></i> Panika</span>
+                        <span id="panic-value" class="text-red-600 dark:text-red-400">10%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 dark:bg-zinc-800 rounded-full h-2.5 overflow-hidden">
+                        <div id="panic-bar" class="bg-gradient-to-r from-amber-500 to-red-600 h-2.5 rounded-full transition-all duration-500" style="width: 10%"></div>
+                    </div>
+                </div>
+
+                <!-- Suspicion / Danger -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between items-center text-xs font-semibold uppercase tracking-wider">
+                        <span class="text-gray-500 dark:text-zinc-400"><i class="fa-solid fa-user-secret text-indigo-500 mr-1"></i> Śledzenie</span>
+                        <span id="stalker-value" class="text-indigo-600 dark:text-indigo-400">20%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 dark:bg-zinc-800 rounded-full h-2.5 overflow-hidden">
+                        <div id="stalker-bar" class="bg-gradient-to-r from-indigo-500 to-purple-600 h-2.5 rounded-full transition-all duration-500" style="width: 20%"></div>
+                    </div>
+                </div>
+
+                <!-- Evidence / Safety -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between items-center text-xs font-semibold uppercase tracking-wider">
+                        <span class="text-gray-500 dark:text-zinc-400"><i class="fa-solid fa-shield-halved text-emerald-500 mr-1"></i> Dowody</span>
+                        <span id="evidence-value" class="text-emerald-600 dark:text-emerald-400">0/3</span>
+                    </div>
+                    <div class="w-full bg-gray-200 dark:bg-zinc-800 rounded-full h-2.5 overflow-hidden">
+                        <div id="evidence-bar" class="bg-gradient-to-r from-emerald-500 to-teal-500 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scene Metadata -->
+            <div class="flex items-center justify-between text-xs text-gray-500 dark:text-zinc-400">
+                <span id="scene-location" class="font-medium bg-gray-100 dark:bg-zinc-800 px-3 py-1 rounded-full">
+                    <i class="fa-solid fa-location-dot mr-1 text-red-500"></i> Mieszkanie
+                </span>
+                <span id="scene-time" class="font-mono">22:14</span>
+            </div>
+
+            <!-- Story Text Container -->
+            <div class="space-y-4 min-h-[140px]">
+                <h2 id="scene-title" class="font-serif text-xl sm:text-2xl font-bold text-gray-900 dark:text-white"></h2>
+                <p id="scene-text" class="text-gray-700 dark:text-zinc-300 text-sm sm:text-base leading-relaxed"></p>
+            </div>
+
+            <!-- Notification Banner (Dynamic Feedback) -->
+            <div id="feedback-banner" class="hidden p-3 rounded-xl text-xs sm:text-sm font-medium border transition-all"></div>
+
+            <!-- Choices Grid -->
+            <div id="choices-container" class="space-y-3 pt-2">
+                <!-- Buttons injected dynamically -->
+            </div>
+        </section>
+
+        <!-- ENDING SCREEN -->
+        <section id="end-screen" class="hidden w-full bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md border border-gray-200 dark:border-zinc-800 rounded-3xl p-6 sm:p-10 shadow-2xl text-center space-y-6 transition-all">
+            <div id="end-icon-wrapper" class="inline-flex items-center justify-center w-20 h-20 rounded-full mb-2">
+                <i id="end-icon" class="text-4xl"></i>
+            </div>
+            
+            <h2 id="end-title" class="font-serif text-2xl sm:text-4xl font-bold tracking-wide"></h2>
+            
+            <p id="end-text" class="text-gray-600 dark:text-zinc-300 text-sm sm:text-base max-w-lg mx-auto leading-relaxed"></p>
+
+            <!-- Summary Stats -->
+            <div class="grid grid-cols-3 gap-3 max-w-md mx-auto py-4 border-y border-gray-200 dark:border-zinc-800 text-xs sm:text-sm">
+                <div>
+                    <div class="text-gray-500 dark:text-zinc-400">Panika</div>
+                    <div id="end-panic" class="font-bold text-lg text-red-500">0%</div>
+                </div>
+                <div>
+                    <div class="text-gray-500 dark:text-zinc-400">Śledzenie</div>
+                    <div id="end-stalker" class="font-bold text-lg text-indigo-500">0%</div>
+                </div>
+                <div>
+                    <div class="text-gray-500 dark:text-zinc-400">Dowody</div>
+                    <div id="end-evidence" class="font-bold text-lg text-emerald-500">0/3</div>
+                </div>
+            </div>
+
+            <div class="pt-2">
+                <button id="restart-btn" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-gradient-to-r from-zinc-800 to-zinc-700 hover:from-zinc-700 hover:to-zinc-600 dark:from-red-700 dark:to-red-600 dark:hover:from-red-600 dark:hover:to-red-500 text-white font-semibold tracking-wide shadow-lg transition flex items-center justify-center mx-auto space-x-2">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span>Zagraj Ponownie</span>
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer with Author Info -->
+    <footer class="relative z-10 w-full max-w-4xl mx-auto px-4 py-5 text-center text-xs text-gray-500 dark:text-zinc-500">
+        <p>
+            Autor gry: 
+            <a href="https://linktr.ee/kitadamian" target="_blank" rel="noopener noreferrer" class="font-semibold text-red-600 dark:text-red-400 hover:underline transition">
+                Damian Kita
+            </a>
+        </p>
+    </footer>
+
+    <!-- Game Logic & Audio Engine -->
+    <script>
+        // --- AUDIO ENGINE (Tone.js) ---
+        class AudioEngine {
+            constructor() {
+                this.musicEnabled = false;
+                this.sfxEnabled = true;
+                this.initialized = false;
+                this.bgLoop = null;
+                this.synth = null;
+                this.sfxSynth = null;
+                this.bassSynth = null;
+            }
+
+            async init() {
+                if (this.initialized) return;
+                try {
+                    await Tone.start();
+                    // Ambient dark drone synth
+                    this.synth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: "sine" },
+                        envelope: { attack: 2.5, decay: 1, sustain: 0.8, release: 3 }
+                    }).toDestination();
+                    this.synth.volume.value = -16;
+
+                    // Subtle low heartbeat bass
+                    this.bassSynth = new Tone.MembraneSynth({
+                        pitchDecay: 0.05,
+                        octaves: 2,
+                        oscillator: { type: "sine" },
+                        envelope: { attack: 0.01, decay: 0.3, sustain: 0.01, release: 0.4 }
+                    }).toDestination();
+                    this.bassSynth.volume.value = -18;
+
+                    // SFX Synth
+                    this.sfxSynth = new Tone.Synth({
+                        oscillator: { type: "triangle" },
+                        envelope: { attack: 0.01, decay: 0.15, sustain: 0.05, release: 0.2 }
+                    }).toDestination();
+                    this.sfxSynth.volume.value = -12;
+
+                    // Reverb for eerie atmosphere
+                    const reverb = new Tone.Reverb({ decay: 6, wet: 0.6 }).toDestination();
+                    this.synth.connect(reverb);
+
+                    // Dark minor chords loop
+                    const chords = [
+                        ["C2", "Eb2", "G2", "B2"],
+                        ["A1", "C2", "E2", "G2"],
+                        ["F1", "Ab1", "C2", "Eb2"],
+                        ["G1", "B1", "D2", "F2"]
+                    ];
+                    let chordIndex = 0;
+
+                    this.bgLoop = new Tone.Loop((time) => {
+                        if (this.musicEnabled) {
+                            this.synth.triggerAttackRelease(chords[chordIndex], "4n", time);
+                            this.bassSynth.triggerAttackRelease("C1", "8n", time);
+                            chordIndex = (chordIndex + 1) % chords.length;
+                        }
+                    }, "2m");
+
+                    Tone.Transport.bpm.value = 56;
+                    this.initialized = true;
+                } catch (e) {
+                    console.warn("Audio init error:", e);
+                }
+            }
+
+            async toggleMusic() {
+                await this.init();
+                this.musicEnabled = !this.musicEnabled;
+                if (this.musicEnabled) {
+                    if (Tone.Transport.state !== "started") {
+                        this.bgLoop.start(0);
+                        Tone.Transport.start();
+                    }
+                }
+                return this.musicEnabled;
+            }
+
+            toggleSFX() {
+                this.sfxEnabled = !this.sfxEnabled;
+                return this.sfxEnabled;
+            }
+
+            playClick() {
+                if (!this.sfxEnabled || !this.initialized) return;
+                this.sfxSynth.triggerAttackRelease("C5", "32n");
+            }
+
+            playTension() {
+                if (!this.sfxEnabled || !this.initialized) return;
+                this.sfxSynth.triggerAttackRelease("Eb2", "4n");
+            }
+
+            playEvidence() {
+                if (!this.sfxEnabled || !this.initialized) return;
+                const now = Tone.now();
+                this.sfxSynth.triggerAttackRelease("E5", "16n", now);
+                this.sfxSynth.triggerAttackRelease("G5", "16n", now + 0.1);
+                this.sfxSynth.triggerAttackRelease("B5", "8n", now + 0.2);
+            }
+
+            playBadEnd() {
+                if (!this.sfxEnabled || !this.initialized) return;
+                this.sfxSynth.triggerAttackRelease("C2", "2n");
+            }
+        }
+
+        const audio = new AudioEngine();
+
+        // --- GAME STATE ---
+        let state = {
+            panic: 10,
+            stalker: 20,
+            evidence: 0,
+            currentScene: 'intro'
+        };
+
+        // --- STORY SCENES (Inspired by psychological thriller "Obsession") ---
+        const scenes = {
+            intro: {
+                location: "Twoje Mieszkanie",
+                time: "22:14",
+                title: "Nieznany nadawca",
+                text: "Siedzisz w salonie przy przygaszonym świetle. Twój telefon wibruje na stole. To wiadomość z zastrzeżonego numeru: „Ładnie dziś wyglądałaś w tej czerwonej kurtce. Dlaczego zgasiłaś światło w kuchni?”. Czujesz nagły chłód na karku.",
+                choices: [
+                    {
+                        text: "Wyjrzyj ostrożnie przez okno na ulicę.",
+                        next: "window",
+                        panic: 15, stalker: 10, evidence: 0,
+                        feedback: "Serce bije Ci szybciej. Czujesz, że ktoś Cię obserwuje.",
+                        type: "tension"
+                    },
+                    {
+                        text: "Zrób zrzut ekranu wiadomości i wyślij do przyjaciela.",
+                        next: "screenshot",
+                        panic: 5, stalker: -5, evidence: 1,
+                        feedback: "Zdobywasz dowód! Zachowujesz zimną krew.",
+                        type: "evidence"
+                    },
+                    {
+                        text: "Odpisz: „Kim jesteś? Zostaw mnie w spokoju!”.",
+                        next: "reply",
+                        panic: 10, stalker: 20, evidence: 0,
+                        feedback: "Odpowiedź sprowokowała prześladowcę.",
+                        type: "tension"
+                    }
+                ]
+            },
+            window: {
+                location: "Salon - Okno",
+                time: "22:18",
+                title: "Cień pod latarnią",
+                text: "Odsuwasz lekko zasłonę. Pod latarnią po drugiej stronie ulicy stoi postać w ciemnym płaszczu. Na ułamek sekundy błyska ekran telefonu w jej dłoni. Gdy znów patrzysz, ulica jest pusta.",
+                choices: [
+                    {
+                        text: "Natychmiast zarygluj drzwi i zgaś wszystkie światła.",
+                        next: "lockdown",
+                        panic: 15, stalker: -10, evidence: 0,
+                        feedback: "Jesteś bezpieczniejsza, ale ciemność potęguje strach.",
+                        type: "tension"
+                    },
+                    {
+                        text: "Wyjdź na klatkę schodową sprawdzić, czy drzwi główne są zamknięte.",
+                        next: "hallway",
+                        panic: 20, stalker: 25, evidence: 1,
+                        feedback: "Na wycieraczce znajdujesz zdjęcie sprzed godziny!",
+                        type: "evidence"
+                    }
+                ]
+            },
+            screenshot: {
+                location: "Twoje Mieszkanie",
+                time: "22:19",
+                title: "Znikający sygnał",
+                text: "Robisz zrzut ekranu. Zanim przyjaciel zdąży odpisać, Twój domowy router Wi-Fi nagle gaśnie. Po chwili na drzwiach wejściowych rozlega się ciche, pojedyncze pukanie.",
+                choices: [
+                    {
+                        text: "Podejdź cicho i spójrz przez wizjer.",
+                        next: "peephole",
+                        panic: 15, stalker: 15, evidence: 0,
+                        feedback: "Ktoś stoi bardzo blisko drzwi...",
+                        type: "tension"
+                    },
+                    {
+                        text: "Zadzwoń natychmiast na policję z danych komórkowych.",
+                        next: "police_call",
+                        panic: 5, stalker: -15, evidence: 1,
+                        feedback: "Dyspozytor przyjmuje zgłoszenie i prosi o zachowanie ciszy.",
+                        type: "evidence"
+                    }
+                ]
+            },
+            reply: {
+                location: "Twoje Mieszkanie",
+                time: "22:17",
+                title: "Błąd",
+                text: "Wiadomość zostaje natychmiast odczytana. Po trzech sekundach przychodzi odpowiedź: „Nie bądź taka opryskliwa. Stoję bliżej, niż myślisz. Otwórz drzwi, chcę tylko porozmawiać.”",
+                choices: [
+                    {
+                        text: "Sprawdź zamek i zadzwoń na numer alarmowy.",
+                        next: "police_call",
+                        panic: 20, stalker: 10, evidence: 0,
+                        feedback: "Twój oddech przyspiesza. Szukasz pomocy.",
+                        type: "tension"
+                    },
+                    {
+                        text: "Ucieknij przez tylne wyjście / balkon do sąsiada.",
+                        next: "escape_attempt",
+                        panic: 25, stalker: 20, evidence: 0,
+                        feedback: "Ryzykowna decyzja!",
+                        type: "tension"
+                    }
+                ]
+            },
+            hallway: {
+                location: "Klatka schodowa",
+                time: "22:24",
+                title: "Zdjecie pod drzwiami",
+                text: "Na klatce pachnie chłodnym deszczem i męskimi perfumami. Pod Twoimi drzwiami leży wydrukowane zdjęcie Ciebie, jak pijesz kawę w salonie. Słyszysz kroki na piętrze niżej.",
+                choices: [
+                    {
+                        text: "Wróć biegiem do mieszkania i zarygluj drzwi.",
+                        next: "lockdown",
+                        panic: 20, stalker: 10, evidence: 0,
+                        feedback: "Zamykasz zamek w ostatniej chwili.",
+                        type: "tension"
+                    },
+                    {
+                        text: "Zrób zdjęcie znaleziska i krzyknij, budząc sąsiadów.",
+                        next: "neighbors",
+                        panic: 10, stalker: -25, evidence: 1,
+                        feedback: "Sąsiedzi zapalają światła! Prześladowca ucieka.",
+                        type: "evidence"
+                    }
+                ]
+            },
+            peephole: {
+                location: "Przedpokój",
+                time: "22:22",
+                title: "Oko w wizjerze",
+                text: "Przykładasz oko do wizjera. Jest zupełnie ciemno – ktoś zakrył go palcem od zewnątrz. Po sekundzie słyszysz cichy szept przez szczelinę: „Wiem, że tam jesteś.”",
+                choices: [
+                    {
+                        text: "Cofnij się, schowaj w łazience i zadzwoń po pomoc.",
+                        next: "police_call",
+                        panic: 25, stalker: 15, evidence: 0,
+                        feedback: "Zamykasz się w łazience, drżąc z przerażenia.",
+                        type: "tension"
+                    },
+                    {
+                        text: "Włącz głośno alarm / muzykę i uderz w drzwi od środka.",
+                        next: "neighbors",
+                        panic: 15, stalker: -20, evidence: 0,
+                        feedback: "Hałas zwraca uwagę całego piętra!",
+                        type: "tension"
+                    }
+                ]
+            },
+            lockdown: {
+                location: "Ciemne mieszkanie",
+                time: "22:30",
+                title: "Cisza przed burzą",
+                text: "W mieszkaniu panuje całkowita cisza. Twój telefon wyświetla powiadomienie: „Niebieskie światło na klatce”. Słyszysz, jak ktoś delikatnie naciska klamkę.",
+                choices: [
+                    {
+                        text: "Czekaj w ciszy, trzymając telefon gotowy do wezwania policji.",
+                        next: "final_confrontation",
+                        panic: 15, stalker: 10, evidence: 0,
+                        feedback: "Czas mija boleśnie wolno...",
+                        type: "tension"
+                    }
+                ]
+            },
+            police_call: {
+                location: "Łazienka / Pokój",
+                time: "22:32",
+                title: "Syreny w oddali",
+                text: "Policja jest już w drodze. Dyspozytor mówi, że patrol będzie za 2 minuty. Klamka od drzwi wejściowych przestaje się poruszać.",
+                choices: [
+                    {
+                        text: "Przekaż wszystkie zgromadzone informacje i czekaj na funkcjonariuszy.",
+                        next: "ending_check",
+                        panic: -10, stalker: -20, evidence: 0,
+                        feedback: "Słyszysz zbliżające się syreny!",
+                        type: "evidence"
+                    }
+                ]
+            },
+            neighbors: {
+                location: "Klatka schodowa",
+                time: "22:35",
+                title: "Światła się zapalają",
+                text: "Sąsiedzi otwierają drzwi. Ciemna sylwetka w popłochu zbiega po schodach i gubi swój telefon oraz notes.",
+                choices: [
+                    {
+                        text: "Zabezpiecz znalezisko i wezwij policję.",
+                        next: "ending_check",
+                        panic: -20, stalker: -30, evidence: 1,
+                        feedback: "Zdobywasz kluczowy dowód!",
+                        type: "evidence"
+                    }
+                ]
+            },
+            escape_attempt: {
+                location: "Balkon / Wyjście ewakuacyjne",
+                time: "22:28",
+                title: "W pułapce",
+                text: "Próbujesz wydostać się bocznym wyjściem, ale ciemność na zewnątrz jest zdradliwa. Nagle ktoś chwyta Cię za ramię – to sąsiad wracający ze sklepu.",
+                choices: [
+                    {
+                        text: "Poproś go o pomoc i wspólne wezwanie policji.",
+                        next: "ending_check",
+                        panic: -15, stalker: -15, evidence: 0,
+                        feedback: "Nie jesteś już sama.",
+                        type: "evidence"
+                    }
+                ]
+            },
+            final_confrontation: {
+                location: "Przedpokój",
+                time: "22:40",
+                title: "Konfrontacja",
+                text: "Klamka opada. W tym samym momencie na zewnątrz rozbłyskują niebiesko-czerwone światła radiowozu.",
+                choices: [
+                    {
+                        text: "Sprawdź wynik nocy.",
+                        next: "ending_check",
+                        panic: 0, stalker: 0, evidence: 0,
+                        feedback: "",
+                        type: "tension"
+                    }
+                ]
+            }
+        };
+
+        // --- UI ELEMENTS ---
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const endScreen = document.getElementById('end-screen');
+        const vignette = document.getElementById('vignette');
+
+        const panicBar = document.getElementById('panic-bar');
+        const panicValue = document.getElementById('panic-value');
+        const stalkerBar = document.getElementById('stalker-bar');
+        const stalkerValue = document.getElementById('stalker-value');
+        const evidenceBar = document.getElementById('evidence-bar');
+        const evidenceValue = document.getElementById('evidence-value');
+
+        const sceneLocation = document.getElementById('scene-location');
+        const sceneTime = document.getElementById('scene-time');
+        const sceneTitle = document.getElementById('scene-title');
+        const sceneText = document.getElementById('scene-text');
+        const choicesContainer = document.getElementById('choices-container');
+        const feedbackBanner = document.getElementById('feedback-banner');
+
+        // --- CONTROLS ---
+        document.getElementById('theme-toggle').addEventListener('click', () => {
+            const html = document.documentElement;
+            const icon = document.getElementById('theme-icon');
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                icon.className = 'fa-solid fa-moon text-indigo-600';
+            } else {
+                html.classList.add('dark');
+                icon.className = 'fa-solid fa-sun text-amber-500';
+            }
+            audio.playClick();
+        });
+
+        document.getElementById('music-toggle').addEventListener('click', async () => {
+            const enabled = await audio.toggleMusic();
+            const icon = document.getElementById('music-icon');
+            if (enabled) {
+                icon.className = 'fa-solid fa-volume-high text-red-600 dark:text-red-500';
+            } else {
+                icon.className = 'fa-solid fa-volume-xmark text-gray-500 dark:text-zinc-400';
+            }
+        });
+
+        document.getElementById('sfx-toggle').addEventListener('click', () => {
+            const enabled = audio.toggleSFX();
+            const icon = document.getElementById('sfx-icon');
+            if (enabled) {
+                icon.className = 'fa-solid fa-bell text-red-600 dark:text-red-500';
+                audio.playClick();
+            } else {
+                icon.className = 'fa-solid fa-bell-slash text-gray-500 dark:text-zinc-400';
+            }
+        });
+
+        document.getElementById('start-btn').addEventListener('click', async () => {
+            await audio.init();
+            audio.playClick();
+            startGame();
+        });
+
+        document.getElementById('restart-btn').addEventListener('click', () => {
+            audio.playClick();
+            startGame();
+        });
+
+        // --- GAME FUNCTIONS ---
+        function startGame() {
+            state = { panic: 10, stalker: 20, evidence: 0, currentScene: 'intro' };
+            startScreen.classList.add('hidden');
+            endScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            feedbackBanner.classList.add('hidden');
+            updateHUD();
+            renderScene('intro');
+        }
+
+        function updateHUD() {
+            state.panic = Math.max(0, Math.min(100, state.panic));
+            state.stalker = Math.max(0, Math.min(100, state.stalker));
+            state.evidence = Math.max(0, Math.min(3, state.evidence));
+
+            panicValue.textContent = `${state.panic}%`;
+            panicBar.style.width = `${state.panic}%`;
+
+            stalkerValue.textContent = `${state.stalker}%`;
+            stalkerBar.style.width = `${state.stalker}%`;
+
+            evidenceValue.textContent = `${state.evidence}/3`;
+            evidenceBar.style.width = `${(state.evidence / 3) * 100}%`;
+
+            if (state.panic >= 60) {
+                vignette.classList.add('panic-vignette');
+            } else {
+                vignette.classList.remove('panic-vignette');
+            }
+        }
+
+        function showFeedback(text, type) {
+            if (!text) {
+                feedbackBanner.classList.add('hidden');
+                return;
+            }
+            feedbackBanner.textContent = text;
+            feedbackBanner.classList.remove('hidden', 'bg-red-50', 'text-red-700', 'border-red-200', 'dark:bg-red-950/50', 'dark:text-red-300', 'dark:border-red-900', 'bg-emerald-50', 'text-emerald-700', 'border-emerald-200', 'dark:bg-emerald-950/50', 'dark:text-emerald-300', 'dark:border-emerald-900');
+
+            if (type === 'evidence') {
+                feedbackBanner.classList.add('bg-emerald-50', 'text-emerald-700', 'border-emerald-200', 'dark:bg-emerald-950/50', 'dark:text-emerald-300', 'dark:border-emerald-900');
+            } else {
+                feedbackBanner.classList.add('bg-red-50', 'text-red-700', 'border-red-200', 'dark:bg-red-950/50', 'dark:text-red-300', 'dark:border-red-900');
+            }
+        }
+
+        function renderScene(sceneKey) {
+            if (sceneKey === 'ending_check') {
+                showEnding();
+                return;
+            }
+
+            const scene = scenes[sceneKey];
+            sceneLocation.innerHTML = `<i class="fa-solid fa-location-dot mr-1 text-red-500"></i> ${scene.location}`;
+            sceneTime.textContent = scene.time;
+            sceneTitle.textContent = scene.title;
+            sceneText.textContent = scene.text;
+
+            choicesContainer.innerHTML = '';
+            scene.choices.forEach(choice => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-4 rounded-2xl border border-gray-200 dark:border-zinc-700 bg-gray-50 hover:bg-white dark:bg-zinc-800/70 dark:hover:bg-zinc-800 hover:border-red-400 dark:hover:border-red-500 shadow-sm hover:shadow-md transition-all flex items-center justify-between group";
+                btn.innerHTML = `
+                    <span class="text-sm sm:text-base font-medium text-gray-800 dark:text-zinc-200 group-hover:text-red-600 dark:group-hover:text-red-400 transition pr-2">${choice.text}</span>
+                    <i class="fa-solid fa-chevron-right text-xs text-gray-400 group-hover:text-red-500 transform group-hover:translate-x-1 transition"></i>
+                `;
+                btn.addEventListener('click', () => {
+                    state.panic += choice.panic;
+                    state.stalker += choice.stalker;
+                    state.evidence += choice.evidence;
+                    updateHUD();
+
+                    if (choice.type === 'evidence') {
+                        audio.playEvidence();
+                    } else {
+                        audio.playTension();
+                    }
+
+                    showFeedback(choice.feedback, choice.type);
+
+                    if (state.panic >= 100) {
+                        showEnding('panic');
+                    } else {
+                        renderScene(choice.next);
+                    }
+                });
+                choicesContainer.appendChild(btn);
+            });
+        }
+
+        function showEnding(forcedReason = null) {
+            gameScreen.classList.add('hidden');
+            endScreen.classList.remove('hidden');
+
+            const iconWrapper = document.getElementById('end-icon-wrapper');
+            const icon = document.getElementById('end-icon');
+            const title = document.getElementById('end-title');
+            const text = document.getElementById('end-text');
+
+            document.getElementById('end-panic').textContent = `${state.panic}%`;
+            document.getElementById('end-stalker').textContent = `${state.stalker}%`;
+            document.getElementById('end-evidence').textContent = `${state.evidence}/3`;
+
+            if (forcedReason === 'panic' || (state.stalker >= 70 && state.evidence < 2)) {
+                audio.playBadEnd();
+                iconWrapper.className = "inline-flex items-center justify-center w-20 h-20 rounded-full mb-2 bg-red-100 dark:bg-red-950/60 border border-red-300 dark:border-red-800";
+                icon.className = "fa-solid fa-skull text-4xl text-red-600 dark:text-red-500";
+                title.textContent = "Obsesja Cię Przerosła";
+                text.textContent = "Paraliżujący strach sprawił, że prześladowca zyskał przewagę. Zanim służby dotarły na miejsce, zniknął bez śladu – zostawiając na stole tylko jedną czerwoną różę. Koszmar się jeszcze nie skończył.";
+            } else if (state.evidence >= 2) {
+                audio.playEvidence();
+                iconWrapper.className = "inline-flex items-center justify-center w-20 h-20 rounded-full mb-2 bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800";
+                icon.className = "fa-solid fa-shield-check text-4xl text-emerald-600 dark:text-emerald-500";
+                title.textContent = "Jesteś Bezpieczna";
+                text.textContent = "Zachowałaś zimną krew i zebrałaś niepodważalne dowody. Policja zatrzymała prześladowcę tuż pod Twoim blokiem. To był koniec tej długiej, przerażającej nocy.";
+            } else {
+                audio.playTension();
+                iconWrapper.className = "inline-flex items-center justify-center w-20 h-20 rounded-full mb-2 bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800";
+                icon.className = "fa-solid fa-eye-low-vision text-4xl text-amber-600 dark:text-amber-500";
+                title.textContent = "Niejasne Zakończenie";
+                text.textContent = "Policja spłoszyła intruza, ale nie udało się zebrać wystarczających dowodów, by go zidentyfikować. Przez najbliższe noce będziesz oglądać się za siebie.";
+            }
+        }
+    </script>
+</body>
+</html>
